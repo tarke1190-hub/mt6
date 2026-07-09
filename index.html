@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security Boot</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  width:100vw;
+  height:100vh;
+  overflow:hidden;
+  background:#000;
+  font-family:Consolas,"Courier New",monospace;
+}
+
+.stage{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:1920px;
+  height:1080px;
+  transform-origin:center center;
+  overflow:hidden;
+  background:#000;
+}
+
+.scene{
+  position:absolute;
+  inset:0;
+  filter:blur(8px);
+  transform:scale(1.04);
+  transition:filter 1.8s ease, transform 1.8s ease;
+}
+
+.scene.clear{
+  filter:blur(0);
+  transform:scale(1);
+}
+
+.scene.glitchBurst{
+  animation:sceneGlitch .28s 4;
+}
+
+.bg{
+  position:absolute;
+  inset:0;
+  background:url("https://files.catbox.moe/hf5wns.gif") center center/cover no-repeat;
+  filter:brightness(.60) contrast(1.18);
+}
+
+.dark{
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(circle at center, rgba(0,0,0,.02), rgba(0,0,0,.72)),
+    linear-gradient(to bottom, rgba(0,0,0,.08), rgba(0,0,0,.50));
+}
+
+#matrix{
+  position:absolute;
+  inset:0;
+  width:1920px;
+  height:1080px;
+  opacity:.18;
+  mix-blend-mode:screen;
+}
+
+/* Left Sidebar Text */
+.leftText{
+  position:absolute;
+  left:130px;
+  top:400px;
+  width:200px;
+  height:300px;
+  overflow:hidden;
+  color:#9dffba;
+  font-size:16px;
+  line-height:28px;
+  letter-spacing:1.5px;
+  text-shadow:
+    0 0 8px rgba(0,255,110,.95),
+    0 0 18px rgba(0,255,110,.45);
+}
+
+.leftText .head{
+  color:#fff;
+  font-size:20px;
+  letter-spacing:6px;
+  margin-bottom:14px;
+  text-shadow:
+    0 0 12px #fff,
+    0 0 24px rgba(255,255,255,.45);
+}
+
+.leftText .line{
+  min-height:28px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  opacity:.92;
+}
+
+/* Right Console Panel */
+.console{
+  position:absolute;
+  right:100px;
+  top:390px;
+  width:600px;
+  height:300px;
+  color:#9dffba;
+  text-shadow:0 0 6px rgba(0,255,100,.9);
+  border:2px solid rgba(130,255,170,.38);
+  background:rgba(0,35,15,.10);
+  box-shadow:
+    0 0 16px rgba(0,255,120,.18),
+    inset 0 0 22px rgba(0,255,120,.07);
+  overflow:hidden;
+  contain:paint;
+}
+
+.console::before{
+  content:"";
+  position:absolute;
+  inset:7px;
+  border:1px solid rgba(130,255,170,.14);
+  pointer-events:none;
+}
+
+.console::after{
+  content:"";
+  position:absolute;
+  left:-45%;
+  top:0;
+  width:38%;
+  height:100%;
+  background:linear-gradient(
+    90deg,
+    transparent,
+    rgba(120,255,170,.12),
+    transparent
+  );
+  animation:panelSweep 5s linear infinite;
+}
+
+.panelTitle{
+  position:absolute;
+  top:12px;
+  left:14px;
+  color:#fff;
+  font-size:10px;
+  letter-spacing:2px;
+  text-shadow:0 0 10px white;
+  max-width:185px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.panelStatus{
+  position:absolute;
+  right:14px;
+  top:14px;
+  font-size:7px;
+  letter-spacing:1px;
+  color:#7dff9d;
+  text-shadow:0 0 8px #7dff9d;
+  max-width:92px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.dataItem{
+  position:absolute;
+  overflow:hidden;
+}
+
+.dataItem small{
+  display:block;
+  font-size:10px;
+  letter-spacing:1px;
+  color:rgba(157,255,186,.72);
+  margin-bottom:3px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:100%;
+}
+
+.dataItem strong{
+  display:block;
+  font-size:10px;
+  letter-spacing:0;
+  color:#fff;
+  font-weight:900;
+  text-shadow:0 0 8px rgba(255,255,255,.9);
+  line-height:10px;
+  max-height:20px;
+  max-width:100%;
+  overflow:hidden;
+  word-break:break-all;
+}
+
+.ipBox{ left:16px; top:48px; width:128px; }
+.regionBox{ left:16px; top:91px; width:128px; }
+.locBox{ left:16px; top:136px; width:128px; }
+.cityBox{ left:180px; top:48px; width:120px; }
+.countryBox{ left:180px; top:91px; width:120px; text-align:left; }
+.orgBox{ left:180px; top:136px; width:120px; text-align:left; }
+.timeBox{ left:50%; bottom:10px; transform:translateX(-50%); text-align:center; width:180px; }
+
+.gridLine1{ position:absolute; left:14px; right:14px; top:82px; height:1px; background:rgba(130,255,170,.13); }
+.gridLine2{ position:absolute; left:14px; right:14px; top:127px; height:1px; background:rgba(130,255,170,.13); }
+.gridLine3{ position:absolute; top:42px; bottom:28px; left:50%; width:1px; background:rgba(130,255,170,.10); }
+
+/* Automated Alert Box */
+.consentBox{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:650px;
+  z-index:80;
+  padding:40px 30px;
+  background:rgba(0,0,0,.92);
+  border:2px solid #ff4d4d;
+  color:#fff;
+  text-align:center;
+  box-shadow: 0 0 30px rgba(255,0,0,.35), inset 0 0 24px rgba(255,0,0,.14);
+  transition: all 0.4s ease;
+}
+
+.consentTitle{
+  font-size:24px;
+  letter-spacing:6px;
+  margin-bottom:22px;
+  color:#ff4d4d;
+  text-shadow: 0 0 12px rgba(255,0,0,.8);
+  font-weight: bold;
+  transition: all 0.4s ease;
+}
+
+.consentText{
+  font-size:18px;
+  letter-spacing:1px;
+  line-height:32px;
+  color:#fff;
+  direction: ltr;
+  transition: all 0.4s ease;
+}
+
+/* Effects */
+.scan{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:repeating-linear-gradient(
+    to bottom,
+    rgba(255,255,255,.035) 0px,
+    rgba(255,255,255,.035) 1px,
+    transparent 3px,
+    transparent 6px
+  );
+  opacity:.18;
+  z-index:4;
+}
+
+.scanBeam{
+  position:absolute;
+  left:0;
+  width:100%;
+  height:3px;
+  background:rgba(157,255,186,.45);
+  box-shadow: 0 0 16px rgba(157,255,186,.95), 0 0 32px rgba(157,255,186,.65);
+  z-index:6;
+  animation:scanBeamMove 4.8s linear infinite;
+  pointer-events:none;
+}
+
+.flash{
+  position:absolute;
+  inset:0;
+  z-index:30;
+  pointer-events:none;
+  background:rgba(157,255,186,.0);
+}
+
+.flash.active{
+  animation:flashEffect .35s ease;
+}
+
+/* Loader */
+.loader{
+  position:absolute;
+  left:50%;
+  top:735px;
+  transform:translateX(-50%);
+  width:460px;
+  text-align:center;
+  color:#fff;
+  text-shadow:0 0 12px rgba(255,255,255,.9);
+  transition:opacity 1s ease;
+  z-index:10;
+}
+
+.loader.glitch{ animation:loaderGlitch .22s 4; }
+.title{ font-size:17px; letter-spacing:6px; margin-bottom:14px; }
+.percent{ font-size:66px; letter-spacing:5px; margin-bottom:12px; animation:pulse 1.4s infinite; }
+.bar{ width:100%; height:10px; border:1px solid rgba(255,255,255,.78); background:rgba(0,0,0,.45); overflow:hidden; position:relative; }
+.fill{ width:0%; height:100%; background:linear-gradient(90deg,#fff,#9dffba,#fff); box-shadow:0 0 20px rgba(150,255,190,.95); transition:width .28s ease; }
+.bar::after{ content:""; position:absolute; top:0; left:-45%; width:35%; height:100%; background:linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); animation:barShine 1.1s linear infinite; }
+.msg{ margin-top:18px; font-size:15px; letter-spacing:2.4px; min-height:22px; color:#d8ffe2; }
+
+.fail{ color:#ff4d4d; text-shadow:0 0 12px red; animation:shake .18s 6; }
+.done{ color:#7dff9d; text-shadow:0 0 15px #7dff9d; }
+
+.discordLeft{ position:absolute; left:55px; bottom:38px; z-index:20; color:#9dffba; font-size:25px; font-weight:900; letter-spacing:3.5px; text-shadow: 0 0 8px rgba(0,255,110,.95), 0 0 18px rgba(0,255,110,.75), 0 0 32px rgba(0,255,110,.45); opacity:.98; }
+.footer{ position:absolute; right:55px; bottom:38px; z-index:20; color:#fff; text-align:right; opacity:.98; text-shadow: 0 0 10px white, 0 0 22px rgba(255,255,255,.9), 0 0 35px rgba(130,255,170,.45); }
+.footer .brand{ font-size:31px; font-weight:900; letter-spacing:6px; }
+
+/* Animations */
+@keyframes panelSweep{ 0%{left:-45%} 100%{left:110%} }
+@keyframes scanBeamMove{ 0%{top:-5%} 100%{top:105%} }
+@keyframes barShine{ 0%{left:-45%} 100%{left:110%} }
+@keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.74} }
+@keyframes shake{ 0%{transform:translateX(0)} 25%{transform:translateX(-3px)} 50%{transform:translateX(3px)} 75%{transform:translateX(-2px)} 100%{transform:translateX(0)} }
+@keyframes loaderGlitch{ 0%{transform:translateX(-50%) skew(0)} 25%{transform:translateX(-49.4%) skew(2deg)} 50%{transform:translateX(-50.6%) skew(-2deg)} 100%{transform:translateX(-50%) skew(0)} }
+@keyframes sceneGlitch{ 0%{transform:scale(1.04) translateX(0)} 25%{transform:scale(1.045) translateX(-4px)} 50%{transform:scale(1.04) translateX(4px)} 100%{transform:scale(1.04) translateX(0)} }
+@keyframes flashEffect{ 0%{background:rgba(157,255,186,.0)} 35%{background:rgba(157,255,186,.18)} 100%{background:rgba(157,255,186,.0)} }
+</style>
+</head>
+
+<body>
+
+<audio id="bgMusic" preload="auto" loop></audio>
+
+<div class="stage" id="stage">
+
+  <div class="scene" id="scene">
+    <div class="bg"></div>
+    <div class="dark"></div>
+    <canvas id="matrix" width="1920" height="1080"></canvas>
+
+    <div class="leftText">
+      <div class="head">SECURE SEQUENCE</div>
+      <div class="line" id="log1">> Awaiting system response...</div>
+      <div class="line" id="log2"></div>
+      <div class="line" id="log3"></div>
+      <div class="line" id="log4"></div>
+      <div class="line" id="log5"></div>
+      <div class="line" id="log6"></div>
+    </div>
+
+    <div class="console">
+      <div class="panelTitle">CONNECTION TRACE</div>
+      <div class="panelStatus" id="panelStatus">STATUS : WAIT</div>
+
+      <div class="gridLine1"></div>
+      <div class="gridLine2"></div>
+      <div class="gridLine3"></div>
+
+      <div class="dataItem ipBox"> <small>IP ADDRESS</small> <strong><span id="ip">WAIT</span></strong> </div>
+      <div class="dataItem cityBox"> <small>CITY</small> <strong><span id="city">WAIT</span></strong> </div>
+      <div class="dataItem regionBox"> <small>REGION</small> <strong><span id="region">WAIT</span></strong> </div>
+      <div class="dataItem countryBox"> <small>COUNTRY</small> <strong><span id="country">WAIT</span></strong> </div>
+      <div class="dataItem locBox"> <small>LOCATION</small> <strong><span id="loc">WAIT</span></strong> </div>
+      <div class="dataItem orgBox"> <small>ORGANIZATION</small> <strong><span id="org">WAIT</span></strong> </div>
+      <div class="dataItem timeBox"> <small>TIMEZONE</small> <strong><span id="timezone">WAIT</span></strong> </div>
+    </div>
+  </div>
+
+  <div class="scan"></div>
+  <div class="scanBeam"></div>
+  <div class="flash" id="flash"></div>
+
+  <div class="loader" id="loader">
+    <div class="title">SYSTEM VERIFICATION</div>
+    <div class="percent" id="percent">0%</div>
+    <div class="bar"> <div class="fill" id="fill"></div> </div>
+    <div class="msg" id="msg">Awaiting system bypass...</div>
+  </div>
+
+  <!-- Automated alert box -->
+  <div class="consentBox" id="consentBox">
+    <div class="consentTitle" id="consentTitle">CRITICAL WARNING</div>
+    <div class="consentText" id="consentText">
+      Your internet is in danger. Are you sure about this step?
+    </div>
+  </div>
+
+  <div class="discordLeft"> Discord • dis.gg/ecwFfuKbUB </div>
+  <div class="footer"> <div class="brand">Śecurity | Duśkwither</div> </div>
+
+</div>
+
+<script>
+const SONG_URL = "https://files.catbox.moe/ehhj0a.mp3";
+
+const stage = document.getElementById("stage");
+const bgMusic = document.getElementById("bgMusic");
+
+function fitStage(){
+  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+window.addEventListener("resize", fitStage);
+fitStage();
+
+const scene = document.getElementById("scene");
+const loader = document.getElementById("loader");
+const percent = document.getElementById("percent");
+const fill = document.getElementById("fill");
+const msg = document.getElementById("msg");
+const flash = document.getElementById("flash");
+const consentBox = document.getElementById("consentBox");
+const consentTitle = document.getElementById("consentTitle");
+const consentText = document.getElementById("consentText");
+const panelStatus = document.getElementById("panelStatus");
+
+const ip = document.getElementById("ip");
+const city = document.getElementById("city");
+const region = document.getElementById("region");
+const country = document.getElementById("country");
+const loc = document.getElementById("loc");
+const org = document.getElementById("org");
+const timezone = document.getElementById("timezone");
+
+const logs = [
+  document.getElementById("log1"), document.getElementById("log2"),
+  document.getElementById("log3"), document.getElementById("log4"),
+  document.getElementById("log5"), document.getElementById("log6")
+];
+
+const fastSteps = [
+  {at:0,     p:3,   m:"Initializing visual layer...",        log:"> Visual layer initialized"},
+  {at:1500,  p:9,   m:"Opening secure sequence...",          log:"> Sequence channel opened"},
+  {at:3000,  p:16,  m:"Loading encrypted modules...",        log:"> Module stack loaded"},
+  {at:4500,  p:25,  m:"Synchronizing runtime...",            log:"> Runtime clock synchronized"},
+  {at:6000,  p:34,  m:"Checking signal stability...",        log:"> Signal stability confirmed"},
+  {at:7500,  p:42,  m:"Validating resource chain...",        log:"> Resource chain locked"},
+  {at:9000,  p:39,  m:"Minor mismatch detected...",          log:"> Mismatch isolated", fail:true},
+  {at:10800, p:50,  m:"Retrying consistency pass...",        log:"> Retry sequence accepted"},
+  {at:12600, p:58,  m:"Applying correction layer...",        log:"> Correction layer deployed"},
+  {at:14400, p:66,  m:"Field validation pending...",         log:"> Field response delayed"},
+  {at:16200, p:63,  m:"Validation failed, retrying...",      log:"> Validation retry queued", fail:true},
+  {at:18000, p:73,  m:"Rechecking response...",              log:"> Response accepted"},
+  {at:20100, p:82,  m:"Locking system profile...",           log:"> System profile locked"},
+  {at:21900, p:91,  m:"Final integrity check...",            log:"> Integrity hash confirmed"},
+  {at:23400, p:97,  m:"Awaiting final confirmation...",      log:"> Confirmation token ready"},
+  {at:24000, p:100, m:"COMPLETE",                            log:"> SYSTEM READY", done:true}
+];
+
+let logIndex = 0;
+let audioCtx = null;
+let masterGain = null;
+
+function prepareMusic(){
+  if(!SONG_URL || SONG_URL.trim() === "") return;
+  if(bgMusic.src) return;
+  bgMusic.src = SONG_URL;
+  bgMusic.volume = 0.55;
+}
+
+function startMusic(){
+  prepareMusic();
+  if(!SONG_URL || SONG_URL.trim() === "") return;
+  bgMusic.play().catch(()=>{});
+}
+
+function addLog(text){
+  logs[logIndex % logs.length].textContent = text;
+  logIndex++;
+}
+
+function setAllData(value){
+  ip.textContent = value; city.textContent = value; region.textContent = value;
+  country.textContent = value; loc.textContent = value; org.textContent = value; timezone.textContent = value;
+}
+
+function screenFlash(){
+  flash.classList.remove("active");
+  void flash.offsetWidth;
+  flash.classList.add("active");
+}
+
+function glitchEffect(){
+  loader.classList.add("glitch");
+  scene.classList.add("glitchBurst");
+  screenFlash();
+  setTimeout(()=>{
+    loader.classList.remove("glitch");
+    scene.classList.remove("glitchBurst");
+  },900);
+}
+
+/* Audio Effects */
+function initAudio(){
+  try{
+    if(audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.20;
+    masterGain.connect(audioCtx.destination);
+    startAmbient();
+  }catch(e){ audioCtx = null; }
+}
+
+function beep(freq=520, duration=0.06, volume=0.045, type="sine"){
+  if(!audioCtx || !masterGain) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+  osc.connect(gain); gain.connect(masterGain);
+  osc.start(); osc.stop(audioCtx.currentTime + duration + 0.03);
+}
+
+function errorSound(){
+  beep(120, 0.16, 0.07, "sawtooth");
+  setTimeout(()=>beep(85, 0.18, 0.06, "sawtooth"), 110);
+}
+
+function completeSound(){
+  beep(520, 0.12, 0.07, "triangle");
+  setTimeout(()=>beep(660, 0.12, 0.07, "triangle"), 160);
+  setTimeout(()=>beep(880, 0.22, 0.08, "triangle"), 340);
+}
+
+function startAmbient(){
+  if(!audioCtx || !masterGain) return;
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter();
+  osc1.type = "sine"; osc2.type = "triangle";
+  osc1.frequency.value = 55; osc2.frequency.value = 82;
+  filter.type = "lowpass"; filter.frequency.value = 260;
+  gain.gain.value = 0.025;
+  osc1.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(masterGain);
+  osc1.start(); osc2.start();
+}
+
+/* Automated sequence with timed color shifts */
+function runAutomatedSequence(){
+  initAudio();
+  startMusic();
+
+  // The counter/loader and network fetch start IMMEDIATELY on load
+  triggerNetworkFetch();
+
+  // Phase 1: Red (Immediate)
+  errorSound();
+
+  // Phase 2: Orange after 3 seconds
+  setTimeout(() => {
+    consentBox.style.borderColor = "#ff9f43";
+    consentBox.style.boxShadow = "0 0 30px rgba(255, 159, 67, 0.4), inset 0 0 24px rgba(255, 159, 67, 0.15)";
+    consentTitle.style.color = "#ff9f43";
+    consentTitle.style.textShadow = "0 0 12px rgba(255, 159, 67, 0.8)";
+    consentText.style.color = "#ff9f43";
+    consentText.textContent = "⚠️ Looks like you agree";
+    beep(280, 0.15, 0.06, "sawtooth");
+  }, 3000);
+
+  // Phase 3: Green after 2 more seconds (5s total)
+  setTimeout(() => {
+    consentBox.style.borderColor = "#7dff9d";
+    consentBox.style.boxShadow = "0 0 30px rgba(125, 255, 157, 0.4), inset 0 0 24px rgba(125, 255, 157, 0.15)";
+    consentTitle.style.color = "#7dff9d";
+    consentTitle.style.textShadow = "0 0 12px rgba(125, 255, 157, 0.8)";
+    consentText.style.color = "#7dff9d";
+    consentText.textContent = "Agreement Confirmed";
+    completeSound();
+
+    // Hide the popup box after 1 second (6s total) while the background loading finishes up
+    setTimeout(() => {
+      consentBox.style.display = "none";
+    }, 1000);
+
+  }, 5000);
+}
+
+async function triggerNetworkFetch(){
+  panelStatus.textContent = "STATUS : LOADING";
+  setAllData("LOADING");
+  setTimeout(runFastLoader, 100);
+
+  try{
+    let finalData = null;
+    try{
+      const res1 = await fetch("https://ipapi.co/json/");
+      const d1 = await res1.json();
+      if(d1 && d1.ip){
+        finalData = {
+          ip: d1.ip, city: d1.city || "Unknown", region: d1.region || d1.region_code || "Unknown",
+          country: d1.country_name || d1.country || "Unknown",
+          loc: (d1.latitude && d1.longitude) ? `${d1.latitude}, ${d1.longitude}` : "Unknown",
+          org: d1.org || d1.asn || "Unknown", timezone: d1.timezone || "Unknown"
+        };
+      }
+    }catch(e){}
+
+    if(!finalData){
+      const res2 = await fetch("https://ipinfo.io/json");
+      const d2 = await res2.json();
+      finalData = {
+        ip: d2.ip || "Unknown", city: d2.city || "Unknown", region: d2.region || "Unknown",
+        country: d2.country || "Unknown", loc: d2.loc || "Unknown", org: d2.org || "Unknown", timezone: d2.timezone || "Unknown"
+      };
+    }
+
+    ip.textContent = finalData.ip;
+    city.textContent = finalData.city;
+    region.textContent = finalData.region;
+    country.textContent = finalData.country;
+    loc.textContent = finalData.loc;
+    org.textContent = finalData.org;
+    timezone.textContent = finalData.timezone;
+    panelStatus.textContent = "STATUS : ACCEPTED";
+  }catch(e){
+    setAllData("ERROR");
+    panelStatus.textContent = "STATUS : ERROR";
+  }
+}
+
+/* Loader Control */
+function applyStep(s){
+  percent.textContent = s.p + "%";
+  fill.style.width = s.p + "%";
+  msg.textContent = s.m;
+  addLog(s.log);
+  msg.classList.remove("fail","done");
+
+  if(s.fail){
+    msg.classList.add("fail");
+    errorSound();
+    glitchEffect();
+  }else{
+    beep(420 + s.p * 3, 0.04, 0.035, "square");
+  }
+
+  if(s.done){
+    msg.classList.add("done");
+    completeSound();
+    screenFlash();
+    percent.textContent = "COMPLETE";
+    msg.textContent = "SYSTEM READY";
+    setTimeout(()=>{
+      loader.style.opacity = "0";
+      scene.classList.add("clear");
+    },3000);
+  }
+}
+
+function runFastLoader(){
+  fastSteps.forEach((s)=>{
+    setTimeout(()=>{ applyStep(s); }, s.at);
+  });
+}
+
+/* Matrix Effect */
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+const chars = "01VERIFYSECURENODETRACEACCESSSYSTEM";
+const fontSize = 18;
+const columns = Math.floor(1920 / fontSize);
+let drops = Array(columns).fill(1);
+
+function drawMatrix(){
+  ctx.fillStyle = "rgba(0,0,0,0.07)";
+  ctx.fillRect(0,0,1920,1080);
+  ctx.fillStyle = "rgba(157,255,186,0.48)";
+  ctx.font = fontSize + "px Consolas";
+  for(let x=0;x<columns;x++){
+    const text = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(text, x * fontSize, drops[x] * fontSize);
+    if(drops[x] * fontSize > 1080 && Math.random() > 0.975){ drops[x] = 0; }
+    drops[x]++;
+  }
+}
+setInterval(drawMatrix, 55);
+
+// Triggers completely AUTOMATICALLY as soon as the page loads
+window.addEventListener("load", ()=>{
+  prepareMusic();
+  runAutomatedSequence();
+});
+</script>
+
+</body>
+</html>
